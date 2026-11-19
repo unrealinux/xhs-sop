@@ -186,15 +186,72 @@ def _f_dy_entry(r):
             f'"待判断·爆文15~30天")))))')
 
 
+# ---------- 工作流节点表（工作流-节点卡点.md）----------
+
+决策_HEADERS = [
+    ("日期", 12), ("节点", 16), ("判定依据（数字/截图）", 34),
+    ("结论(自动)", 22), ("下一步", 30),
+]
+# 结论(自动) 的可选值。改这里 == 改卡点规则，别在别处另写一份。
+NODE_VERDICTS = {
+    "N1": "过|不过", "N2": "过|不过", "N3": "过|不过", "N4": "过|不过",
+    "N5": "发够|没发够", "N6": "继续|换人群|淘汰|补执行",
+    "N7": "转矩阵|单号深耕",
+}
+
+
 # 表 -> [(列号, 公式生成函数)]。build() 和 patch 都用这一份定义，不会跑偏。
 FORMULAS = {
     "初选表": [(8, _f_cx_level)],
     "二选表": [(5, _f_ex_weight), (8, _f_ex_verdict)],
     "调研表": [(8, _f_dy_unit), (10, _f_dy_daily), (11, _f_dy_tier),
              (15, _f_dy_total), (17, _f_dy_entry)],
+    "节点记录": [(4, "_f_node_verdict")],
 }
 FORMULA_COLS = {"初选表": [8], "二选表": [5, 8],
                 "调研表": [7, 8, 10, 11, 15, 17]}   # 含要预设 5% 扣点率的第 7 列
+
+
+def _f_node_verdict(r):
+    """节点记录 结论(自动)：从「判定依据」里抓本节点的通过条件。
+
+    依据列写了通过条件(如「发够5篇」) -> 过；写了量不够(如「3篇」)且
+    节点是 N5 -> 没发够；空着 -> 待填。只做粗判，最终结论还是人写。
+    """
+    return (f'=IF(B{r}="","",IF(C{r}="","待填判定依据",'
+            f'IF(B{r}="N5",IF(ISNUMBER(SEARCH("发够",C{r})),"发够","没发够"),'
+            f'IF(ISNUMBER(SEARCH("不过",C{r})),"不过","过"))))')
+
+
+def build_nodes(wb):
+    """第 3 张：节点记录。N1~N7 预填行，只等人填日期和依据。"""
+    ws = wb.create_sheet("节点记录")
+    style_header(ws, 决策_HEADERS)
+    nodes = ["N1 账号就绪", "N2 选品立项", "N3 货源锁定", "N4 内容弹药",
+             "N5 测品执行", "N6 测品判定", "N7 放大决策"]
+    for i, name in enumerate(nodes, start=2):
+        # B 列只放代号：公式和下拉都按 N1~N7 判，名称在批注里
+        ws.cell(row=i, column=2, value=name.split()[0])
+        ws.cell(row=i, column=4, value=_f_node_verdict(i)).fill = FORMULA_FILL
+    dv = DataValidation(type="list", formula1="N1,N2,N3,N4,N5,N6,N7", allow_blank=True,
+                        showDropDown=False)
+    dv.prompt, dv.promptTitle = "只记录节点代号", "提示"
+    dv.showInputMessage = True
+    ws.add_data_validation(dv)
+    dv.add(f"B2:B{ROWS + 1}")
+    add_hints(ws, {
+        2: "N1 账号就绪 / N2 选品立项 / N3 货源锁定 / N4 内容弹药 /\n"
+           "N5 测品执行 / N6 测品判定 / N7 放大决策。\n"
+           "详见 工作流-节点卡点.md",
+        3: "写数字和结论，不写感受。\n"
+           "N2 例：客单 39.9 / 粉丝 300 / 加购 120 / 利润 62% / 竞品 2 家\n"
+           "N5 例：发够 4 篇\n"
+           "N6 例：2周有单且在涨",
+        4: "自动粗判：依据里写了「不过」→ 不过；N5 写了「发够」→ 发够。\n"
+           "粗判不对就自己改这一格。\n"
+           "真正的判定标准在 工作流-节点卡点.md",
+    })
+    body_borders(ws, len(决策_HEADERS))
 
 
 def apply_formulas(wb):
@@ -205,6 +262,8 @@ def apply_formulas(wb):
         ws = wb[sheet]
         for r in range(2, ROWS + 2):
             for col, fn in specs:
+                # 节点表在本文件后半部分定义，所以存函数名、用时再取
+                fn = globals()[fn] if isinstance(fn, str) else fn
                 ws.cell(row=r, column=col).value = fn(r)
                 ws.cell(row=r, column=col).fill = FORMULA_FILL
 
@@ -257,9 +316,13 @@ def build(path):
     add_hints(ws, 调研_提示)
     body_borders(ws, len(调研_HEADERS))
 
+    # ---------- 节点记录 ----------
+    build_nodes(wb)
+
     wb.save(path)
     print(f"已生成: {os.path.abspath(path)}")
-    print(f"  初选表 {len(初选_HEADERS)} 列 / 二选表 {len(二选_HEADERS)} 列 / 调研表 {len(调研_HEADERS)} 列，各 {ROWS} 行")
+    print(f"  初选表 {len(初选_HEADERS)} 列 / 二选表 {len(二选_HEADERS)} 列 / "
+          f"调研表 {len(调研_HEADERS)} 列 / 节点记录 {len(决策_HEADERS)} 列，各 {ROWS} 行")
     print("  黄色单元格 = 自动公式，别手改；「档位/权重/结论/梯队/竞品总数/入场判断」会自动算")
     print(f"  表头有批注（悬停可见）：初选 {len(初选_提示)} 列 / 二选 {len(二选_提示)} 列 / "
           f"调研 {len(调研_提示)} 列，内容引自 SOP 原文")

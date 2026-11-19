@@ -64,11 +64,20 @@ TMP = "_selftest.xlsx"
     (100, None, 5, 2, 1000, 3, 1, 40, "", "", "", 4, "可以入场"),
     (28.8, 8, None, None, 400, 0, 3, 100, 19.36, 7744, "第二梯队", 3, "可以入场"),
 ]
+# 节点记录: (节点代号, 判定依据写法, 期望结论)。粗判只区分过/不过/没发够。
+节点用例 = [
+    ("N2", "客单39.9 粉丝300 加购120 利润62% 竞品2家", "过"),
+    ("N3", "不过：3家供应商都打不了手工单", "不过"),
+    ("N5", "发够 4 篇", "发够"),
+    ("N5", "3 篇", "没发够"),
+    ("N5", "发够 5 篇", "发够"),
+    ("N6", "2周有单且在涨", "过"),
+    ("N4", None, "待填判定依据"),
+]
 
 
 def main():
     build_template.build(TMP)
-
     wb = load_workbook(TMP)
     cv, er, dy = wb["初选表"], wb["二选表"], wb["调研表"]
 
@@ -90,6 +99,10 @@ def main():
         dy.cell(row=i, column=13, value=hi)
         dy.cell(row=i, column=14, value=lo)
         dy.cell(row=i, column=16, value=days)
+    nd = wb["节点记录"]
+    for i, (_code, reason, _want) in enumerate(节点用例, start=2):
+        nd.cell(row=i, column=2, value=_code)
+        nd.cell(row=i, column=3, value=reason)
     wb.save(TMP)
 
     print("用 formulas 引擎重算中（首次较慢）…")
@@ -130,6 +143,10 @@ def main():
         want = case[8:]
         for col, w in zip(("H", "J", "K", "O", "Q"), want):
             check(f"row{i} {col}", val("调研表", f"{col}{i}"), w)
+
+    print("\n节点记录 结论粗判")
+    for i, (_code, reason, want) in enumerate(节点用例, start=2):
+        check(f"{_code} {str(reason)[:14]}", val("节点记录", f"D{i}"), want)
 
     print()
     if fails:
