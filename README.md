@@ -16,6 +16,9 @@
 | `filter_scrape.py` | 爬词表筛选脚本（bat 的实体） |
 | `fetch_plaza.py` | 选品广场抓取脚本（bat 的实体） |
 | `test_template.py` | 模板自检：边界用例全跑一遍，用 formulas 引擎真算（`py test_template.py`） |
+| `5-转jpg.bat` | 把文件夹（含子目录）里的 webp 批量转成 jpg，原图保留 |
+| `webp2jpg.py` | 转换脚本（bat 的实体），`py webp2jpg.py 目录 --quality 95 --delete` |
+| `test_webp2jpg.py` | 转图自检：透明通道铺白底 / 跳过已存在 / 递归 / 删除开关（`py test_webp2jpg.py`） |
 | `sop_pages.txt` | PDF 全文提取，带页码标记 |
 | `小红书电商SOP实操流程.pdf` | 原文 |
 | `4.8-示例.csv` / `4.8-示例_筛选结果.xlsx` | 假数据，用来试跑 |
