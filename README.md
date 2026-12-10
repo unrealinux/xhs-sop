@@ -19,6 +19,7 @@
 | `5-转jpg.bat` | 把文件夹（含子目录）里的 webp 批量转成 jpg，原图保留 |
 | `webp2jpg.py` | 转换脚本（bat 的实体），`py webp2jpg.py 目录 --quality 95 --delete` |
 | `test_webp2jpg.py` | 转图自检：透明通道铺白底 / 跳过已存在 / 递归 / 删除开关（`py test_webp2jpg.py`） |
+| `flow_check.py` | 工作流节点硬门自检：`py flow_check.py N2 <文件>`，支持 N2/N4/N5/N7 与 `--selftest` |
 | `sop_pages.txt` | PDF 全文提取，带页码标记 |
 | `小红书电商SOP实操流程.pdf` | 原文 |
 | `4.8-示例.csv` / `4.8-示例_筛选结果.xlsx` | 假数据，用来试跑 |
@@ -92,6 +93,8 @@
 > 黄色底 = 公式格，别手填。
 
 ---
+
+> **SOP 已是机器可执行契约版**：见 `SOP-批量爆款工作流.md`。7 个节点 × 4 个官方 Skill × 可粘贴命令。本文的表格工具降级为辅助。
 
 ## 工作流节点表（第 4 张 sheet）
 
