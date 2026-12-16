@@ -72,3 +72,7 @@ _*.py
 跟品选品法.md
 草稿/
 航海手册-*.md
+
+# 银河选品广场登录态
+.yinhe-profile/
+.mc_token
